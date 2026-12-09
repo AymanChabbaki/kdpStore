@@ -97,6 +97,11 @@ for (const b of books) {
     Object.assign(b, { coverW: 600, coverH: 900 });
     b.ogPath = await writeImage(ogSvg({ ...ogBase, title: b.title, kicker: `${b.category} · by ${author.name}` }), OUT, `/og/books/${b.slug}.png`, { width: 1200, height: 630, format: 'png' });
   }
+  // fingerprint image URLs so browsers and Cloudflare fetch a new copy whenever a cover changes
+  for (const key of ['coverPath', 'ogPath']) {
+    const file = b[key] && path.join(OUT, b[key]);
+    if (file && existsSync(file)) b[key] += '?v=' + crypto.createHash('md5').update(await fs.readFile(file)).digest('hex').slice(0, 8);
+  }
 }
 for (const a of authors) {
   a.books = books.filter((b) => b.author === a.id);
