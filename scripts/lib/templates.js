@@ -2,6 +2,12 @@
 import site from '../../site.config.js';
 import { esc, abs, jsonld, amazonUrl, amazonSearchUrl, fullTitle, formatDate, truncate, money } from './util.js';
 import { logoSvg } from './images.js';
+import collections from '../../content/collections.js';
+
+// Categories with their own collection page link there; the rest open the filtered books list
+const COLLECTION_BY_CAT = Object.fromEntries(collections.map((c) => [c.category, c]));
+export const collectionUrl = (c) => `/collections/${c.slug}/`;
+const catHref = (cat) => (COLLECTION_BY_CAT[cat] ? collectionUrl(COLLECTION_BY_CAT[cat]) : `/books/#${encodeURIComponent(cat)}`);
 
 const host = new URL(site.url).host;
 const ORG_ID = abs('/#organization');
@@ -142,7 +148,7 @@ function footer() {
     </div>
     <div class="footer-cols">
       <div>
-        <h3>Books</h3>
+        <p class="footer-head">Books</p>
         <ul>
           <li><a href="/books/">All books</a></li>
           <li><a href="/authors/imad-coloring/">Coloring books</a></li>
@@ -150,7 +156,7 @@ function footer() {
         </ul>
       </div>
       <div>
-        <h3>Help</h3>
+        <p class="footer-head">Help</p>
         <ul>
           <li><a href="/about/">About</a></li>
           <li><a href="/blog/">Blog</a></li>
@@ -158,7 +164,7 @@ function footer() {
         </ul>
       </div>
       <div>
-        <h3>Authors</h3>
+        <p class="footer-head">Authors</p>
         <ul>
           <li><a href="/authors/imad-coloring/">Imad Coloring</a></li>
           <li><a href="/authors/imad-bouttan/">Imad Bouttan</a></li>
@@ -167,7 +173,7 @@ function footer() {
       </div>
     </div>
     <div class="footer-cta">
-      <h3 class="font-display">Loved one of our books?</h3>
+      <p class="footer-cta-title font-display">Loved one of our books?</p>
       <p>An honest review on Amazon helps other families and readers find it. Thank you!</p>
       <a class="btn-primary" href="/books/">${icon('star', 'ic ic-sm')} Find your book</a>
     </div>
@@ -262,6 +268,7 @@ export function homePage({ books, authors, posts, assets }) {
   const heroBooks = featured.slice(0, 3);
   const cats = [...new Set(books.map((b) => b.category))];
   const faqs = [
+    ['What is Doodle Nook?', `Doodle Nook is the online home of two Amazon KDP book collections: <a href="/authors/imad-coloring/">Imad Coloring</a>, with ${authors.find((a) => a.id === 'imad-coloring')?.books.length || 'dozens of'} cute coloring books for kids, teens, adults and seniors, and <a href="/authors/imad-bouttan/">Imad Bouttan</a>, with practical guides and planners for personal growth, small business, working from home and fitness. Every book is printed on demand and sold on Amazon in 8 countries.`],
     ['Where can I buy Doodle Nook books?', `Every book is sold on Amazon and printed on demand, so it ships to most countries. Open any book page and choose your Amazon store (US, UK, Canada, Australia, Germany, France, Spain or Italy).`],
     ['Who are Imad Coloring and Imad Bouttan?', `They are the two book collections that live here. <a href="/authors/imad-coloring/">Imad Coloring</a> makes cute coloring books for kids and adults, and <a href="/authors/imad-bouttan/">Imad Bouttan</a> writes practical guides and planners for personal growth, business and fitness.`],
     ['Are the books available as Kindle eBooks?', `Most are paperbacks, because coloring books and planners are made to be written in. When a Kindle edition exists, you'll find a "Kindle edition" button on the book page.`],
@@ -275,7 +282,6 @@ export function homePage({ books, authors, posts, assets }) {
   ];
   const body = `
 <section class="hero">
-  <h1 class="sr-only">Doodle Nook: cute coloring books by Imad Coloring and guides &amp; planners by Imad Bouttan</h1>
   <div class="hero-stage">
     <div class="hero-art" aria-hidden="true">
       <div class="hero-blob"></div>
@@ -285,7 +291,7 @@ export function homePage({ books, authors, posts, assets }) {
     <div class="container hero-content">
       <div class="hero-text">
         <p class="eyebrow pill">${icon('sparkles', 'ic ic-sm')} Imad Coloring · Imad Bouttan</p>
-        <h2 class="hero-title font-display">Cute coloring books &amp; cozy guides</h2>
+        <h1 class="hero-title font-display">Cute coloring books &amp; cozy guides</h1>
         <p class="hero-sub">Happy coloring pages for kids and grown-ups, and friendly books that help you grow. Printed and shipped by Amazon, wherever you are.</p>
         <div class="btn-row">
           <a class="btn-primary btn-lg" href="/books/">Discover the books ${icon('arrow', 'ic ic-sm')}</a>
@@ -299,7 +305,7 @@ export function homePage({ books, authors, posts, assets }) {
 <section class="ribbon">
   <ul class="container ribbon-list">
     ${authors.map((a) => `<li><a href="/authors/${a.id}/">${esc(a.name)}</a></li>`).join('')}
-    ${cats.map((c) => `<li><a href="/books/#${encodeURIComponent(c)}">${esc(c)}</a></li>`).join('')}
+    ${cats.map((c) => `<li><a href="${catHref(c)}">${esc(c)}</a></li>`).join('')}
   </ul>
 </section>
 
@@ -322,7 +328,7 @@ ${slogan()}
       .map((c) => {
         const first = real(books.filter((b) => b.category === c))[0];
         const n = books.filter((b) => b.category === c).length;
-        return `<a class="tile" href="/books/#${encodeURIComponent(c)}">
+        return `<a class="tile" href="${catHref(c)}">
       <div class="tile-media">${coverImg(first, { cls: 'tile-cover' })}
         <div class="tile-label"><p class="tile-name">${esc(c)}</p><p class="tile-count">${n} book${n > 1 ? 's' : ''}</p></div>
       </div>
@@ -349,7 +355,7 @@ ${slogan()}
       <div class="band-chips">
         <a class="chip-dark" href="/authors/imad-coloring/">${icon('palette', 'ic ic-sm')} Coloring for kids</a>
         <a class="chip-dark" href="/authors/imad-coloring/">${icon('sparkles', 'ic ic-sm')} Coloring for adults</a>
-        ${cats.map((c) => `<a class="chip-dark" href="/books/#${encodeURIComponent(c)}">${icon('book', 'ic ic-sm')} ${esc(c)}</a>`).join('')}
+        ${cats.map((c) => `<a class="chip-dark" href="${catHref(c)}">${icon('book', 'ic ic-sm')} ${esc(c)}</a>`).join('')}
         <a class="btn-white" href="/books/">Browse all books ${icon('arrow', 'ic ic-sm')}</a>
       </div>
     </div>
@@ -415,6 +421,72 @@ const pageHeader = ({ crumbs, eyebrow, title, text }) => `<section class="page-h
   </div>
 </section>`;
 
+
+// ---------- plain-language facts (self-contained sentences search engines and AI answers can quote) ----------
+
+const CAT_NOUN = { 'Adult Coloring': 'adult coloring book', 'Christmas & Winter': 'Christmas and winter coloring book', 'Kids Coloring': 'kids coloring book', Learning: 'learning book', Business: 'business book', Planners: 'planner', 'Personal Growth': 'personal growth book' };
+const aOrAn = (w) => (/^(8|11|18|[aeiou])/i.test(String(w)) ? 'an' : 'a');
+const lcFirst = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+
+function bookSummary(book, author) {
+  const noun = CAT_NOUN[book.category] || 'book';
+  const fmt = (book.format || 'Paperback').toLowerCase();
+  const lead = book.pages ? `${book.pages}-page ${fmt}` : fmt;
+  const parts = [`<strong>${esc(book.title)}</strong> is ${aOrAn(lead)} ${esc(lead)} ${esc(noun)} by <a href="/authors/${author.id}/">${esc(author.name)}</a>${book.published ? `, published ${formatDate(book.published)}` : ''}.`];
+  if (book.audience) parts.push(`It is made for ${esc(lcFirst(book.audience))}.`);
+  parts.push(`It is sold on Amazon in 8 countries${book.price ? `, with a list price of ${money(book.price)} on Amazon.com` : ''}${book.isbn13 ? ` (ISBN ${esc(book.isbn13)})` : ''}.`);
+  return parts.join(' ');
+}
+
+const priceRange = (list) => {
+  const p = list.map((b) => b.price).filter(Boolean);
+  if (!p.length) return '';
+  const lo = Math.min(...p), hi = Math.max(...p);
+  return lo === hi ? money(lo) : `${money(lo)} to ${money(hi)}`;
+};
+
+export function collectionPage({ collection: c, books, assets }) {
+  const url = collectionUrl(c);
+  const crumbs = [['/', 'Home'], ['/books/', 'All books'], [url, c.title]];
+  const newest = [...books].filter((b) => b.published).sort((a, b) => b.published.localeCompare(a.published))[0];
+  const range = priceRange(books);
+  const facts = [`${books.length} books`, range && `${range} on Amazon.com`, newest && `newest: ${esc(newest.title)} (${formatDate(newest.published)})`].filter(Boolean);
+  const body = `
+${pageHeader({ crumbs, eyebrow: 'Collection', title: c.title, text: c.lead })}
+<section class="container section section-tight">
+  <div class="narrow prose collection-intro">
+    ${c.intro.map((p) => `<p>${esc(p)}</p>`).join('')}
+    <p class="collection-facts">${facts.join(' · ')}</p>
+  </div>
+  <div class="book-grid">${books.map((b, i) => bookCard(b, { eager: i < 4 })).join('')}</div>
+</section>
+<section class="steps-section">
+  <div class="container narrow prose">
+    ${c.guide.map(([q, a]) => `<h2>${esc(q)}</h2><p>${esc(a)}</p>`).join('')}
+  </div>
+</section>
+<section class="container section section-tight">
+  <div class="faq-wrap">
+    <div><p class="eyebrow">FAQ</p><h2 class="section-title">Questions about ${esc(c.title)}</h2></div>
+    ${faqBlock(c.faqs)}
+  </div>
+</section>`;
+  const schema = [
+    breadcrumbSchema(crumbs),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: c.title,
+      description: c.lead,
+      url: abs(url),
+      isPartOf: { '@id': abs('/#website') },
+      mainEntity: { '@type': 'ItemList', numberOfItems: books.length, itemListElement: books.map((b, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(b.url), name: fullTitle(b) })) },
+    },
+    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [...c.guide, ...c.faqs].map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+  ];
+  return layout({ title: `${c.metaTitle} | ${site.name}`, description: truncate(`${c.lead} ${books.length} books, available on Amazon.`), path: url, schema, body, assets, image: books.find((b) => b.realCover)?.ogPath });
+}
+
 export function booksPage({ books, assets }) {
   const cats = [...new Set(books.map((b) => b.category))];
   const crumbs = [['/', 'Home'], ['/books/', 'All books']];
@@ -425,6 +497,7 @@ ${pageHeader({ crumbs, eyebrow: 'The collection', title: 'All books', text: 'Col
     <button type="button" class="fchip" aria-pressed="true" data-filter="all">All <span>${books.length}</span></button>
     ${cats.map((c) => `<button type="button" class="fchip" aria-pressed="false" data-filter="${esc(c)}">${esc(c)} <span>${books.filter((b) => b.category === c).length}</span></button>`).join('')}
   </div>` : ''}
+  <nav class="collection-links" aria-label="Collections"><span>Collections:</span> ${collections.map((c) => `<a href="${collectionUrl(c)}">${esc(c.title)}</a>`).join('')}<a href="/authors/imad-bouttan/">Guides &amp; planners</a></nav>
   <div class="book-grid" data-filterable>${books.map((b, i) => bookCard(b, { eager: i < 4 })).join('')}</div>
 </section>`;
   const schema = [
@@ -489,11 +562,12 @@ export function bookPage({ book, author, related, assets }) {
       <a class="eyebrow" href="/authors/${author.id}/">${esc(author.name)}</a>
       <h1 class="product-title font-display">${esc(book.title)}${book.subtitle ? `<span class="product-sub">${esc(book.subtitle)}</span>` : ''}</h1>
       <div class="product-tags">
-        <span class="badge badge-brand">${esc(book.category)}</span>
+        <a class="badge badge-brand" href="${catHref(book.category)}">${esc(book.category)}</a>
         <span class="product-meta">${esc(book.format || 'Paperback')}${book.pages ? ` · ${book.pages} pages` : ''}${book.ageRange ? ` · Ages ${esc(book.ageRange)}` : ''}</span>
       </div>
       ${book.price ? `<p class="product-price">${money(book.price)} <span>list price on Amazon.com</span></p>` : ''}
       <p class="product-lead">${esc(book.short)}</p>
+      <p class="product-summary">${bookSummary(book, author)}</p>
 
       <div class="buy">
         <a class="btn-primary btn-buy" href="${amazonUrl(book)}" rel="nofollow sponsored noopener" target="_blank" data-amazon data-primary data-links='${esc(JSON.stringify(links))}'>
@@ -524,7 +598,7 @@ export function bookPage({ book, author, related, assets }) {
 
 <section class="container section section-tight">
   <div class="faq-wrap">
-    <div><p class="eyebrow">FAQ</p><h2 class="section-title">About this book</h2></div>
+    <div><p class="eyebrow">FAQ</p><h2 class="section-title">Questions about ${esc(book.title)}</h2></div>
     ${faqBlock(faqs)}
   </div>
 </section>
@@ -558,6 +632,8 @@ ${related.length ? `<section class="container section section-tight">
       ...(book.pages ? { numberOfPages: book.pages } : {}),
       ...(book.published ? { datePublished: book.published } : {}),
       ...(book.ageRange ? { typicalAgeRange: book.ageRange } : {}),
+      ...(book.audience ? { audience: { '@type': 'Audience', audienceType: book.audience } } : {}),
+      mainEntityOfPage: abs(book.url),
       keywords: (book.keywords || []).join(', '),
       sameAs: [amazonUrl(book)],
       workExample: editions,
@@ -579,12 +655,21 @@ ${related.length ? `<section class="container section section-tight">
   });
 }
 
+function authorFacts(a) {
+  const cats = [...new Set(a.books.map((b) => b.category))];
+  const years = a.books.map((b) => b.published?.slice(0, 4)).filter(Boolean).sort();
+  const span = years.length ? (years[0] === years.at(-1) ? ` since ${years[0]}` : ` between ${years[0]} and ${years.at(-1)}`) : '';
+  const list = cats.length > 1 ? `${cats.slice(0, -1).join(', ')} and ${cats.at(-1)}` : cats[0];
+  return `${esc(a.name)} has published ${a.books.length} book${a.books.length > 1 ? 's' : ''}${span}, in ${esc(list)}. All are available on Amazon.`;
+}
+
 export function authorPage({ author, assets }) {
   const crumbs = [['/', 'Home'], [`/authors/${author.id}/`, author.name]];
   const storeUrl = author.amazonAuthorUrl || amazonSearchUrl(author.amazonSearch || author.name);
   const body = `
 ${pageHeader({ crumbs, eyebrow: 'Author', title: `${author.name} books`, text: author.headline })}
 <section class="container section section-tight">
+  ${author.books.length ? `<p class="author-facts">${authorFacts(author)}</p>` : ''}
   ${
     author.books.length
       ? `<div class="book-grid">${author.books.map((b, i) => bookCard(b, { eager: i < 4 })).join('')}</div>`
@@ -608,6 +693,8 @@ ${pageHeader({ crumbs, eyebrow: 'Author', title: `${author.name} books`, text: a
       mainEntity: {
         ...authorPerson(author),
         description: author.bio.join(' '),
+        jobTitle: 'Author',
+        ...(author.books.length ? { knowsAbout: [...new Set(author.books.map((b) => b.category))] } : {}),
         ...(author.amazonAuthorUrl ? { sameAs: [author.amazonAuthorUrl] } : {}),
         ...(author.books.length ? { workExample: author.books.map((b) => ({ '@id': abs(b.url + '#book') })) } : {}),
       },
@@ -692,12 +779,12 @@ ${relatedBooks.length ? `<section class="container section section-tight">
   return layout({ title: `${post.title} | ${site.name}`, description: truncate(post.description), path: `/blog/${post.slug}/`, image: post.ogPath, type: 'article', schema, body, assets });
 }
 
-export function simplePage({ path, title, h1, lead, html, assets, noindex }) {
+export function simplePage({ path, title, h1, lead, html, assets, noindex, schema = [] }) {
   const crumbs = [['/', 'Home'], [path, h1]];
   const body = `
 ${pageHeader({ crumbs, title: h1, text: lead })}
 <section class="container narrow section section-tight prose">${html}</section>`;
-  return layout({ title: `${title} | ${site.name}`, description: truncate(lead || title), path, schema: [breadcrumbSchema(crumbs)], body, assets, noindex });
+  return layout({ title: `${title} | ${site.name}`, description: truncate(lead || title), path, schema: [breadcrumbSchema(crumbs), ...schema], body, assets, noindex });
 }
 
 export function notFoundPage({ assets }) {

@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import site from '../site.config.js';
 import posts from '../content/posts.js';
+import collections from '../content/collections.js';
 import { abs, esc, fullTitle, amazonUrl, stripTags } from './lib/util.js';
 import { PALETTE, coverSvg, ogSvg, faviconSvg, writeImage, optimizeCover, ogFromCover } from './lib/images.js';
 import * as T from './lib/templates.js';
@@ -24,7 +25,13 @@ async function write(rel, content) {
   await fs.writeFile(file, content);
   written.push(rel);
 }
-const writePage = (urlPath, html) => write(urlPath === '/' ? 'index.html' : urlPath.replace(/^\//, '') + 'index.html', html);
+// Each page's content fingerprint, so the sitemap's <lastmod> only moves when a page really changes
+// (CSS/JS fingerprints and the copyright year are ignored). Stored in content/lastmod.json: commit it.
+const pageHashes = {};
+const writePage = (urlPath, html) => {
+  pageHashes[urlPath] = crypto.createHash('md5').update(html.replace(/\/assets\/(styles|app)\.[0-9a-f]+\./g, '').replace(/© \d{4}/g, '')).digest('hex');
+  return write(urlPath === '/' ? 'index.html' : urlPath.replace(/^\//, '') + 'index.html', html);
+};
 
 // ---------- data ----------
 
@@ -123,6 +130,8 @@ for (const b of books) {
   const related = [...sameAuthor.filter((o) => o.category === b.category), ...sameAuthor.filter((o) => o.category !== b.category), ...others].slice(0, 4);
   await writePage(b.url, T.bookPage({ book: b, author, related, assets }));
 }
+const liveCollections = collections.map((c) => ({ c, books: books.filter((b) => b.category === c.category) })).filter(({ books: list }) => list.length);
+for (const { c, books: list } of liveCollections) await writePage(T.collectionUrl(c), T.collectionPage({ collection: c, books: list, assets }));
 for (const a of authors) await writePage(`/authors/${a.id}/`, T.authorPage({ author: a, assets }));
 
 await writePage('/blog/', T.blogIndexPage({ posts, assets }));
@@ -139,8 +148,10 @@ await writePage(
     h1: 'About Doodle Nook',
     lead: 'A cozy little corner of the internet for Imad Coloring and Imad Bouttan books.',
     assets,
+    schema: [{ '@context': 'https://schema.org', '@type': 'AboutPage', url: abs('/about/'), name: 'About Doodle Nook', isPartOf: { '@id': abs('/#website') }, about: { '@id': abs('/#organization') } }],
     html: `
-<p>Doodle Nook brings two book collections together in one place:</p>
+<p><strong>Doodle Nook is the online home of two Amazon KDP book collections:</strong> ${books.filter((b) => b.author === 'imad-coloring').length} coloring books by Imad Coloring and ${books.filter((b) => b.author === 'imad-bouttan').length} guides and planners by Imad Bouttan. Every book is printed on demand and sold on Amazon in 8 countries: the US, UK, Canada, Australia, Germany, France, Spain and Italy.</p>
+<p>The two collections:</p>
 <ul>
   <li><a href="/authors/imad-coloring/"><strong>Imad Coloring</strong></a>: cute, cheerful coloring books for kids and grown-ups.</li>
   <li><a href="/authors/imad-bouttan/"><strong>Imad Bouttan</strong></a>: practical guides and planners for personal growth, small business, working from home and fitness.</li>
@@ -174,14 +185,21 @@ await write('404.html', T.notFoundPage({ assets }));
 // ---------- SEO files ----------
 
 const today = new Date().toISOString().slice(0, 10);
+const LASTMOD_FILE = path.join(ROOT, 'content/lastmod.json');
+const prevLastmod = existsSync(LASTMOD_FILE) ? JSON.parse(await fs.readFile(LASTMOD_FILE, 'utf8')) : {};
+const lastmodStore = {};
+for (const [u, hash] of Object.entries(pageHashes)) lastmodStore[u] = prevLastmod[u]?.hash === hash ? prevLastmod[u] : { hash, date: today };
+await fs.writeFile(LASTMOD_FILE, JSON.stringify(lastmodStore, null, 1) + '\n');
+const changed = (u) => lastmodStore[u]?.date || today;
 const urls = [
-  { loc: '/', lastmod: today, images: books.filter((b) => b.featured).slice(0, 3).map((b) => ({ loc: b.coverPath, title: fullTitle(b) })) },
-  { loc: '/books/', lastmod: today },
-  ...books.map((b) => ({ loc: b.url, lastmod: today, images: [{ loc: b.coverPath, title: `${fullTitle(b)} by ${b.authorName}` }] })),
-  ...authors.map((a) => ({ loc: `/authors/${a.id}/`, lastmod: today })),
+  { loc: '/', lastmod: changed('/'), images: books.filter((b) => b.featured).slice(0, 3).map((b) => ({ loc: b.coverPath, title: fullTitle(b) })) },
+  { loc: '/books/', lastmod: changed('/books/') },
+  ...books.map((b) => ({ loc: b.url, lastmod: changed(b.url), images: [{ loc: b.coverPath, title: `${fullTitle(b)} by ${b.authorName}` }] })),
+  ...liveCollections.map(({ c }) => ({ loc: T.collectionUrl(c), lastmod: changed(T.collectionUrl(c)) })),
+  ...authors.map((a) => ({ loc: `/authors/${a.id}/`, lastmod: changed(`/authors/${a.id}/`) })),
   { loc: '/blog/', lastmod: posts[0]?.published || today },
   ...posts.map((p) => ({ loc: `/blog/${p.slug}/`, lastmod: p.updated || p.published })),
-  { loc: '/about/' },
+  { loc: '/about/', lastmod: changed('/about/') },
   { loc: '/privacy/' },
 ];
 await write(
@@ -208,6 +226,9 @@ await write(
 > ${site.description}
 
 All books are published with Amazon KDP and sold on Amazon (printed on demand, shipped worldwide).
+
+## Collections
+${liveCollections.map(({ c, books: list }) => `- [${c.title}](${abs(T.collectionUrl(c))}): ${c.lead} (${list.length} books)`).join('\n')}
 
 ## Authors
 ${authors.map((a) => `- [${a.name}](${abs(`/authors/${a.id}/`)}): ${a.headline}`).join('\n')}
