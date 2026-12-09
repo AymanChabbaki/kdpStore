@@ -1,0 +1,21 @@
+{
+  "name": "doodle-nook",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Doodle Nook: the static, SEO-first home of Imad Coloring and Imad Bouttan KDP books (Cloudflare Workers static assets)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "dev": "node scripts/build.js && node scripts/serve.js",
+    "preview": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "import:amazon": "node scripts/import-amazon.js"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.5",
+    "wrangler": "^4.156.1"
+  }
+}

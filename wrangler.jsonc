@@ -1,0 +1,24 @@
+// Doodle Nook on Cloudflare: a static-assets-only Worker (no server code, no database, free and unlimited requests).
+// Deploy: npm run deploy   (first time: npx wrangler login)
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "doodlenook",
+	// Tiny generated Worker: only runs for search-engine verification files (see scripts/build.js)
+	"main": ".build/worker.js",
+	"compatibility_date": "2026-10-01",
+	"assets": {
+		"directory": "./dist",
+		// /books/journey-to-your-best-self -> /books/journey-to-your-best-self/ (one canonical URL per page)
+		"html_handling": "auto-trailing-slash",
+		// Unknown URLs get dist/404.html with a real 404 status
+		"not_found_handling": "404-page",
+		"binding": "ASSETS",
+		// Everything else is served straight from the edge without running the Worker
+		"run_worker_first": ["/google*.html", "/BingSiteAuth.xml", "/yandex_*.html"]
+	},
+	// techermanos.org must be a zone in this Cloudflare account: wrangler creates the DNS record and certificate.
+	"routes": [{ "pattern": "doodlenook.techermanos.org", "custom_domain": true }],
+	// Keep the *.workers.dev copy off, so Google only sees one domain
+	"workers_dev": false,
+	"preview_urls": false
+}

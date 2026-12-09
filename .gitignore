@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.build/
+.wrangler/
+.dev.vars
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+
+# Old So Pure Skin project (kept locally for reference, contains its secrets)
+_archive-sopureskin/

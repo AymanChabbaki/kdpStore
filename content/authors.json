@@ -1,0 +1,28 @@
+[
+  {
+    "id": "imad-coloring",
+    "name": "Imad Coloring",
+    "headline": "Cute coloring books for kids and grown-ups",
+    "color": "pink",
+    "emoji": "🖍️",
+    "bio": [
+      "Imad Coloring makes cheerful, easy-to-love coloring books: bold, clear outlines for little hands, and calm, detailed pages for grown-ups who want a quiet break from screens.",
+      "Every book is printed on demand by Amazon, so it ships fast to most countries, and each page is designed to be colored with crayons, colored pencils or markers."
+    ],
+    "amazonAuthorUrl": "",
+    "amazonSearch": "Imad Coloring"
+  },
+  {
+    "id": "imad-bouttan",
+    "name": "Imad Bouttan",
+    "headline": "Practical guides and planners for personal growth, business and fitness",
+    "color": "lilac",
+    "emoji": "📘",
+    "bio": [
+      "Imad Bouttan writes short, practical books that help readers take the next step: growing as a person, building a small business, working from home, or getting in shape.",
+      "The books are written in plain language with clear steps, so you can start using them the same day you open them."
+    ],
+    "amazonAuthorUrl": "",
+    "amazonSearch": "Imad Bouttan"
+  }
+]
